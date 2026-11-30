@@ -1,0 +1,23 @@
+{
+  "name": "dsh-official-ui-skill",
+  "version": "2.0.0",
+  "private": true,
+  "description": "DSH Client 插件界面与官方组件/设计 token 对齐的 skill：宿主原语、几何、gallery 与自检",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Aliboder/dsh-component-development.git"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node test/check-ui.test.mjs",
+    "check": "node scripts/check-ui.mjs",
+    "check:templates": "node scripts/check-ui.mjs --root templates",
+    "verify": "node test/check-ui.test.mjs && node scripts/check-ui.mjs",
+    "install:user": "node scripts/install.mjs --user",
+    "install:project": "node scripts/install.mjs --project",
+    "install:check": "node scripts/install.mjs --check"
+  }
+}
