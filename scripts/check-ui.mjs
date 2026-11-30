@@ -4,12 +4,14 @@
  *
  * Scans a plugin's client source for UI rules that make it drift from the
  * DSH shell: self-drawn controls, colour literals, theme branches, wrong
- * hairlines, custom scrollbars, off-scale radii and over-weight type.
+ * hairlines, custom scrollbars, off-scale radii, over-weight type, elevation
+ * stacked on alias borders, hover outside hover-capable media, and pill radii
+ * without `corner-shape: round`.
  *
  * Usage:
  *   node scripts/check-ui.mjs [--root <dir>] [--json] [--strict] [--help]
  *
- * Exit codes: 0 clean, 1 errors, 2 warnings under --strict.
+ * Exit codes: 0 clean, 1 errors, 2 warnings under --strict or bad usage.
  */
 
 import { readFileSync, readdirSync, statSync } from 'node:fs'
@@ -24,15 +26,22 @@ dsh-official-ui check-ui
   --strict        有 warning 也返回非 0
   --help          显示帮助
 
+单行规则：颜色字面量、主题选择器、1px 中性边框、圆角字面量、字重过大、
+字体栈、outline: none、自定义滚动条、自绘控件。
+规则块规则：elevation 与 alias 边框叠加、:hover 未包 @media (hover: hover)、
+50%/999px 圆角未配 corner-shape: round、!important。
+
 忽略：node_modules、.git、dist、build、out、coverage、*.min.*、*.map。
 行内写 /* dsh-ui-allow */ 可跳过该行。
 文件头写 /* dsh-ui file-role: content-fixed */ 可放行颜色字面量（内容固定配色）。
-.dsh-ui-check.json 示例：{ "ignore": ["styles/theme.js"], "contentFixed": ["styles/art/**"] }
+.dsh-ui-check.json 示例：{ "ignore": ["test/**"], "contentFixed": ["styles/art/**"] }
 `
 
 const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', 'out', 'coverage', '.next', '.cache', '.turbo'])
 const CODE_EXT = new Set(['.js', '.jsx', '.ts', '.tsx', '.mjs', '.cjs'])
 const STYLE_EXT = new Set(['.css', '.scss', '.less'])
+const HOVER_MEDIA = /@media\b[^{]*\(\s*hover\s*:\s*hover\s*\)/i
+const CAPSULE_RADIUS = /(?:^|[\s/])(?:50%|999px)(?=$|[\s/])/
 
 function parseArgs(argv) {
   const opts = { root: '', json: false, strict: false, ignore: [] }
@@ -77,6 +86,15 @@ function matchesAny(patterns, relativePath) {
   })
 }
 
+// A pattern may be written relative to the CLI working directory or to --root;
+// accept either so `--root src/client --ignore styles/**` behaves as expected.
+function matchesFile(patterns, file, root) {
+  if (patterns.length === 0) return false
+  const fromCwd = relative(process.cwd(), file)
+  const fromRoot = root === process.cwd() ? fromCwd : relative(root, file)
+  return matchesAny(patterns, fromCwd) || matchesAny(patterns, fromRoot)
+}
+
 function pickRoot(given) {
   if (given) return resolve(given)
   const cwd = process.cwd()
@@ -88,7 +106,7 @@ function pickRoot(given) {
   return cwd
 }
 
-function walk(dir, files = [], ignore = []) {
+function walk(dir, files, ignore, root) {
   let entries
   try { entries = readdirSync(dir, { withFileTypes: true }) } catch { return files }
   for (const entry of entries) {
@@ -96,7 +114,7 @@ function walk(dir, files = [], ignore = []) {
     const path = join(dir, entry.name)
     if (entry.isDirectory()) {
       if (SKIP_DIRS.has(entry.name)) continue
-      walk(path, files, ignore)
+      walk(path, files, ignore, root)
       continue
     }
     if (!entry.isFile()) continue
@@ -104,7 +122,7 @@ function walk(dir, files = [], ignore = []) {
     const ext = extname(entry.name).toLowerCase()
     if (!CODE_EXT.has(ext) && !STYLE_EXT.has(ext)) continue
     if (/\.min\./.test(entry.name) || entry.name.endsWith('.map')) continue
-    if (ignore.length > 0 && matchesAny(ignore, relative(process.cwd(), path))) continue
+    if (ignore.length > 0 && matchesFile(ignore, path, root)) continue
     try { if (statSync(path).size > 2 * 1024 * 1024) continue } catch { continue }
     files.push(path)
   }
@@ -123,12 +141,111 @@ function isAllowed(line) {
   return /dsh-ui-allow/.test(line)
 }
 
-function scanCssFile(file, text, contentFixed = []) {
+// Minimal CSS block parser: enough to reason about selectors and the
+// declarations of one rule, without a dependency or a full AST.
+function parseCssBlocks(text) {
+  const blocks = []
+  const stack = []
+  let buf = ''
+  let line = 1
+  let declLine = 0
+  let current = null
+
+  const atRules = () => stack.filter((entry) => entry.type === 'at').map((entry) => entry.prelude)
+  const hoverAllowed = () => stack.some((entry) => entry.type === 'at' && HOVER_MEDIA.test(entry.prelude))
+
+  const flush = () => {
+    const raw = buf.trim()
+    buf = ''
+    if (!current || !raw || raw.startsWith('@')) return
+    const colon = raw.indexOf(':')
+    if (colon <= 0) return
+    const prop = raw.slice(0, colon).trim().toLowerCase()
+    const value = raw.slice(colon + 1).trim()
+    if (!prop || !value) return
+    current.decls.push({ prop, value, line: declLine || current.line })
+  }
+
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i]
+    if (ch === '\n') { line += 1; buf += ch; continue }
+    if (ch === '{') {
+      const head = buf.trim()
+      buf = ''
+      if (head.startsWith('@')) {
+        stack.push({ type: 'at', prelude: head })
+        continue
+      }
+      const block = { selector: head, atRules: atRules(), hoverAllowed: hoverAllowed(), line, decls: [] }
+      blocks.push(block)
+      stack.push({ type: 'rule', block })
+      current = block
+      declLine = 0
+      continue
+    }
+    if (ch === '}') {
+      const top = stack[stack.length - 1]
+      if (!top) { buf = ''; continue }
+      if (top.type === 'rule') {
+        flush()
+        stack.pop()
+        current = null
+        for (let k = stack.length - 1; k >= 0; k -= 1) {
+          if (stack[k].type === 'rule') { current = stack[k].block; break }
+        }
+      } else {
+        stack.pop()
+      }
+      buf = ''
+      declLine = 0
+      continue
+    }
+    if (ch === ';') {
+      if (current) flush()
+      else buf = ''
+      declLine = 0
+      continue
+    }
+    if (current && buf.trim() === '' && !/\s/.test(ch)) declLine = line
+    buf += ch
+  }
+  flush()
+  return blocks
+}
+
+function checkCssBlocks(blocks, add) {
+  for (const block of blocks) {
+    const border = block.decls.find((decl) => /^border(?:-[a-z]+)?$/.test(decl.prop) && /--dsw-alias-border/.test(decl.value))
+    const shadow = block.decls.find((decl) => decl.prop === 'box-shadow' && /--dsw-elevation-/.test(decl.value))
+    if (border && shadow) {
+      add(border.line, 'geometry/elevation-border', 'error', 'elevation 之外又叠了 alias 边框；高表面只留 --dsw-elevation-*，边框归 0')
+    }
+    if (!block.hoverAllowed && /:hover\b/.test(block.selector)) {
+      add(block.line, 'geometry/hover-media', 'warn', ':hover 未包在 @media (hover: hover) 内；触摸设备会粘住悬停态')
+    }
+    const radius = block.decls.find((decl) => decl.prop === 'border-radius' && CAPSULE_RADIUS.test(decl.value))
+    const corner = block.decls.some((decl) => decl.prop === 'corner-shape' && decl.value.trim() === 'round')
+    if (radius && !corner) {
+      add(radius.line, 'geometry/corner-shape', 'warn', '胶囊/正圆圆角要配 corner-shape: round，否则超椭圆曲线会让形状发扁')
+    }
+    for (const decl of block.decls) {
+      if (/!important/.test(decl.value)) {
+        add(decl.line, 'style/important', 'warn', '不要用 !important；提高选择器精度或改用原语 prop')
+      }
+    }
+  }
+}
+
+function scanCssFile(file, text, contentFixed, root) {
   const issues = []
   const header = text.split('\n').slice(0, 8).join('\n')
-  const fixed = isContentFixed(header) || matchesAny(contentFixed, relative(process.cwd(), file))
-  const lines = stripCssComments(text).split('\n')
-  const add = (line, rule, severity, message) => issues.push({ file, line, rule, severity, message })
+  const clean = stripCssComments(text)
+  const fixed = isContentFixed(header) || matchesFile(contentFixed, file, root)
+  const lines = clean.split('\n')
+  const add = (line, rule, severity, message) => {
+    if (isAllowed(lines[line - 1] ?? '')) return
+    issues.push({ file, line, rule, severity, message })
+  }
 
   lines.forEach((raw, index) => {
     const lineNo = index + 1
@@ -162,7 +279,7 @@ function scanCssFile(file, text, contentFixed = []) {
     }
 
     if (/border(?:-[a-z]+)?\s*:[^;]*\b1px\b[^;]*--dsw-alias-border/.test(line)) {
-      add(lineNo, 'geometry/hairline', 'error', '中性边框用了 1px；改为 0.5px 或 var(--dsh-hairline-width)')
+      add(lineNo, 'geometry/hairline', 'error', '中性边框用了 1px；改为 0.5px 或 var(--dsh-hairline-width, 0.5px)')
     }
 
     const radius = line.match(/border-radius\s*:\s*([^;]+)/)
@@ -175,21 +292,26 @@ function scanCssFile(file, text, contentFixed = []) {
     }
 
     if (/font-weight\s*:\s*(?:[6-9]00|bold)\b/.test(line)) {
-      add(lineNo, 'type/weight', 'warn', '功能样式字重应 ≤500')
+      add(lineNo, 'type/weight', 'warn', '功能样式字重应 ≤500；展示级标题可到 600，禁止 bold/700+')
     }
 
     if (/outline\s*:\s*none\b/.test(line)) {
       add(lineNo, 'focus/outline-none', 'warn', '不要直接去掉焦点轮廓；用 --dsw-focus-ring-* 提供替代')
     }
   })
+
+  checkCssBlocks(parseCssBlocks(clean), add)
   return issues
 }
 
-function scanCodeFile(file, text, contentFixed = []) {
+function scanCodeFile(file, text, contentFixed, root) {
   const issues = []
   const lines = text.split('\n')
-  const fixed = isContentFixed(lines.slice(0, 8).join('\n')) || matchesAny(contentFixed, relative(process.cwd(), file))
-  const add = (line, rule, severity, message) => issues.push({ file, line, rule, severity, message })
+  const fixed = isContentFixed(lines.slice(0, 8).join('\n')) || matchesFile(contentFixed, file, root)
+  const add = (line, rule, severity, message) => {
+    if (isAllowed(lines[line - 1] ?? '')) return
+    issues.push({ file, line, rule, severity, message })
+  }
 
   lines.forEach((raw, index) => {
     const lineNo = index + 1
@@ -202,7 +324,7 @@ function scanCodeFile(file, text, contentFixed = []) {
       if (colorish && /#[0-9a-fA-F]{3,8}\b/.test(line) && !/url\(|\b(href|src|id|aria-[a-z]+)=/.test(line)) {
         add(lineNo, 'color/literal', 'error', '代码里出现颜色字面量；改用 token/CSS 变量')
       }
-      if (/\b(?:rgb|rgba|hsl|hsla)\(/i.test(line) && !/rgba?\([^)]*,\s*0\s*\)/.test(line)) {
+      if (/\b(?:rgb|rgba|hsl|hsla|oklch|oklab|lab|lch)\s*\(/i.test(line) && !/rgba?\([^)]*,\s*0\s*\)/.test(line)) {
         add(lineNo, 'color/literal', 'error', '代码里出现颜色函数；改用 token/CSS 变量')
       }
       if (colorish && /:\s*[^;{}]*\b(?:white|black)\b/.test(line)) {
@@ -214,7 +336,10 @@ function scanCodeFile(file, text, contentFixed = []) {
       add(lineNo, 'theme/selector', 'warn', '不要在 JS/CSS-in-JS 里分支主题；让 --dsw-alias-* 解析；确需例外时加 dsh-ui-allow')
     }
     if (/\b1px\b[^;]*--dsw-alias-border/.test(line)) {
-      add(lineNo, 'geometry/hairline', 'error', '中性边框用了 1px；改为 0.5px 或 var(--dsh-hairline-width)')
+      add(lineNo, 'geometry/hairline', 'error', '中性边框用了 1px；改为 0.5px 或 var(--dsh-hairline-width, 0.5px)')
+    }
+    if (/!important/.test(line)) {
+      add(lineNo, 'style/important', 'warn', '不要用 !important；提高选择器精度或改用原语 prop')
     }
 
     const rawTagged = /<(button|select|textarea|dialog|option)\b/.test(line)
@@ -242,9 +367,14 @@ function main() {
   if (opts.help) { process.stdout.write(HELP); return 0 }
 
   const root = pickRoot(opts.root)
+  try { if (!statSync(root).isDirectory()) throw new Error('not a directory') } catch {
+    process.stderr.write('check-ui: --root 不是目录: ' + root + '\n')
+    return 2
+  }
+
   const config = loadConfig(process.cwd())
   const ignore = [...config.ignore, ...opts.ignore].filter(Boolean)
-  const files = walk(root, [], ignore)
+  const files = walk(root, [], ignore, root)
   const all = []
   const started = Date.now()
 
@@ -252,8 +382,8 @@ function main() {
     let text = ''
     try { text = readFileSync(file, 'utf8') } catch { continue }
     const ext = extname(file).toLowerCase()
-    if (STYLE_EXT.has(ext)) all.push(...scanCssFile(file, text, config.contentFixed))
-    else all.push(...scanCodeFile(file, text, config.contentFixed))
+    if (STYLE_EXT.has(ext)) all.push(...scanCssFile(file, text, config.contentFixed, root))
+    else all.push(...scanCodeFile(file, text, config.contentFixed, root))
   }
 
   const errors = all.filter(i => i.severity === 'error')
