@@ -1,6 +1,7 @@
 ---
 name: dsh-official-ui
 description: "在开发或评审 DSH Client 插件界面时使用：控件与内容渲染只用 @deepseek-ai/dsh-client-ui-primitives，样式只用 --dsw-* token 与官方几何，按 gallery 与状态清单验收。触发于新增或修改按钮、开关、输入、页签、弹窗、菜单、提示、面板、设置页、Markdown/代码/JSON 展示，或用户说插件界面不像 DSH 官方、要求对齐样式时。"
+whenToUse: "DSH Client 插件的可见控件、页面、浮层或内容渲染需要与官方界面一致，或要评审插件 UI 时加载；纯 Host 逻辑与无界面工具不需要。"
 ---
 
 # 对齐 DSH 官方界面
@@ -17,8 +18,8 @@ description: "在开发或评审 DSH Client 插件界面时使用：控件与内
 
 ## 五条硬规则
 
-1. **控件和内容渲染只用宿主原语。** `require('@deepseek-ai/dsh-client-ui-primitives')`；它在外壳的模块基座里，直接可用，不需要在 `dsh.client.external` 声明。构建时把它保留为 external，不要打进插件包。
-2. **不写 fallback 复刻版。** 宿主原语在 DSH 里始终存在；另画一份只会随版本漂移。只有明确支持非 DSH 宿主时才隔离降级实现，且不得进入 DSH 产物。
+1. **控件和内容渲染只用宿主原语。** `require('@deepseek-ai/dsh-client-ui-primitives')`；它在外壳的平台模块表（`PLATFORM_MODULES`）里，直接可用，不需要在 `dsh.client.external` 声明。构建时把它保留为 external，不要打进插件包。
+2. **不写 fallback 复刻版。** 宿主原语在 DSH 的平台模块表里始终存在；另画一份只会随版本漂移。只有明确支持非 DSH 宿主时才隔离降级实现，且不得进入 DSH 产物。如果目标宿主把原语移出了模块表，按官方退路 vendoring 原语源码（改前缀、只留 `--dsw-*`），见 `references/06-upgrade.md`。
 3. **颜色、圆角、阴影只用 `--dsw-*`。** 不写十六进制、`rgb()/hsl()`、`white/black`；中性发丝线 `0.5px`；有 elevation 的表面不再加边框。
 4. **不自造主题分支。** `light` / `dark` / `system` 由宿主解析；插件不读主题、不监听 `matchMedia`、CSS 不写 `[data-ds-dark-theme]` 或 `@media (prefers-color-scheme)`。内容固定配色的例外（视频/音乐/图片）见 `references/02-tokens.md`。
 5. **先验证再交付。** 脚本 0 error、gallery 有对应用例、看过浅色/深色/键盘/禁用/加载；没看过的状态不要写“已验证”。

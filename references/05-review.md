@@ -20,6 +20,8 @@
 - [ ] 无 `[data-ds-dark-theme]`、无 `@media (prefers-color-scheme)`。
 - [ ] `:hover` 在 `@media (hover: hover)` 内；字重 ≤500（展示级标题可 600，无 `bold` / 700+）。
 - [ ] 高表面没有 elevation 与 alias 边框叠加；胶囊/正圆配了 `corner-shape: round`；没有 `!important`。
+- [ ] 字号与行高成对；带键选择器不依赖 `:not()` / `:empty()` / `:has()`；相对 `url()` 不带 fragment/query。
+- [ ] 菜单材质 token 未被覆盖；滚动条走共享皮肤；触控尺寸用 `(pointer: coarse)`。
 - [ ] 无 `::-webkit-scrollbar`；菜单材质未被覆盖。
 
 ### 组装

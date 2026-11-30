@@ -75,6 +75,8 @@ CSS：原语样式由外壳的静态库机制安装，插件**不要**复制或�
 | `icon` | 前置 16px 图标节点 |
 | 其他 | 原生 `button` 属性；`ref` 指向原生按钮 |
 
+`outline` 变体用内阴影画 0.5px 描边，宽度读主题的 `--dsh-hairline-width`（DPR 感知），未装主题时回退 0.5px；要改描边色用 `--dsh-button-outline-color`，不要自己覆盖 border/box-shadow。
+
 ```js
 h(ui.Button, { variant: 'primary', onClick: save }, '保存')
 h(ui.Button, { variant: 'outline', icon: h(ui.IconChevronDownOutlineRegular, { size: 16 }) }, '更多')
@@ -109,7 +111,7 @@ h(ui.Input, {
 })
 ```
 
-**这是原生 `input` 的包装**：`onChange` 收 React 事件，取 `event.target.value`；其他 `input` 属性透传，`ref` 指向原生输入框。高 32px，内衬 `0 8px`，圆角 `--dsw-radius-md`。多行草稿用 `InlineEditor`。
+**这是原生 `input` 的包装**：`onChange` 收 React 事件，取 `event.target.value`；其他 `input` 属性透传，`ref` 指向原生输入框。高 32px，内衬 `0 8px`，圆角 `--dsw-radius-md`；`(pointer: coarse)` 下字号 16px。多行草稿用 `InlineEditor`。
 
 ### SegmentedControl
 
@@ -165,7 +167,7 @@ h(ui.Tooltip, { label: '刷新' },
   h(ui.Button, { variant: 'ghost', 'aria-label': '刷新', icon: h(ui.IconRefreshOutlineRegular, { size: 16 }), onClick: reload }))
 ```
 
-只接受**单个** anchor 元素；`portal: true` 可逃出裁剪容器；`shortcutKeys` 显示键帽。图标按钮必须有 `aria-label`，`Tooltip` 只是视觉提示，不能代替读屏名称。
+只接受**单个** anchor 元素；`portal: true` 可逃出裁剪容器；`shortcutKeys` 显示键帽；`side`（默认 `right`）与 `align`（`bottom`/`top` 气泡靠哪条水平边）控制位置。图标按钮必须有 `aria-label`，`Tooltip` 只是视觉提示，不能代替读屏名称。
 
 ### Modal
 
@@ -185,6 +187,7 @@ h(ui.Modal, {
 
 - `open` / `onClose` / `title` 必填；非 headless 还必须给 `closeLabel`，否则会抛错。
 - `tone: 'warning'` 用 Amber 标题图标；`headless` 只保留遮罩、卡片与 Esc 处理。
+- `backdropBlur={false}` 用于调用方已经模糊源页面、不想叠加第二层模糊的场景；缺省时遮罩自带模糊。
 - 初始焦点：在目标控件上加 `data-modal-autofocus`，不要用 React `autoFocus`（会破坏焦点归还）。
 
 ### Menu / MenuItemButton
@@ -203,10 +206,10 @@ h(ui.Menu, {
 })
 ```
 
-- `anchor` 是**元素**（渲染在原位），不是 ref；需要坐标打开时用 `anchorPoint`。
-- `items` 支持数据行、`{ type: 'separator' }`、`{ type: 'label' }`；`selectedId` 显示勾选。
+- `anchor` 是**元素**（渲染在原位），不是 ref；外部触发元素用 `anchorRef`（支持稍后挂载或两次打开之间替换）；右键坐标用 `anchorPoint`（`event.clientX/clientY` 语义）。
+- `items` 支持数据行、`{ type: 'separator' }`、`{ type: 'label' }`；数据行可带 `submenu` 嵌套子菜单；`selectedId` / `selectedIds` 显示勾选；`align` / `side` 控制相对锚点的方位；`search` 打开时聚焦搜索框。
 - 行内需要自定义组件时，用 `children` + `MenuItemButton`（`onSelect`）。
-- 不要自己画下拉：定位、翻转、焦点归还、Esc/方向键都由 `Menu` 负责。
+- 不要自己画下拉：定位、翻转、焦点归还、Esc/方向键、子菜单进出都由 `Menu` 负责；`MenuItemButton.disabledReason` 会让禁用行保持可聚焦并在 Tooltip 里说明原因。
 
 ### Toast
 

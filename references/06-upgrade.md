@@ -22,12 +22,24 @@
 6. **更新本 skill 的基线**：`README.md` 的“版本基线”、`references/01-primitives.md` 的 props、`references/07-catalog.md` 的导出清单与数量，必要时 `02-tokens` / `03-geometry`。
 7. **写变更说明**：哪些控件受影响、验过什么、没验什么。
 
+## 平台模块基座（0.2.3-alpha.2 起）
+
+插件能直接 `require` 原语，是因为外壳把四个 Client 包注册进冻结的模块表（`packages/client/web/src/platform.ts` 的 `PLATFORM_MODULES`）：`dsh-client-store`、`dsh-client-ui-slots`、`dsh-client-ui-primitives`、`dsh-client-ui-dockkit`。0.2.3-alpha.2 起 `ui-primitives` / `ui-slots` / `ui-dockkit` 改为 `immediately: true` 的动态插件，先于其他插件注册；任何 bundle 都可以从模块表取它们的导出，不需要在 `dsh.client.external` 声明。
+
+注意：官方 `dsh-doc` 的 `references/practices.md` 仍写着“不要 `require` 原语，复制标记与样式自己写”。这与同版本的平台模块表、`ui-primitives/README.zh.md`（“本包是控件唯一可以共享的地方”）以及 2026-11-27 的提交 `6480899`（“any bundle can require their exports”）冲突；以模块表与 README 为准，那句话是平台决策之前的旧表述。
+
+升级时要确认三件事：
+
+1. `packages/client/web/src/platform.ts` 的 `PLATFORM_MODULES` 仍包含 `@deepseek-ai/dsh-client-ui-primitives`。
+2. 运行时 `Object.keys(require('@deepseek-ai/dsh-client-ui-primitives'))` 能拿到用到的导出。
+3. 如果它被移出模块表（或目标宿主较老）：按官方 `practices.md` 的退路，把用到的原语源码（`src/*.tsx` + `*.module.css`）拷进插件、改前缀、只保留 `--dsw-*`；不要另画一套“看起来像”的控件。
+
 ## 兼容策略
 
 - 插件面向哪个 DSH 版本，就在 `package.json` / README 写明；不要声称兼容所有版本。
 - 只用公开导出与 README 记录的 props；未文档化的内部字段不保证。
 - 原语缺失的 API：先查是否有替代（例如 `anchorRef` 替代 `getAnchorRect`），不要自己实现同名补丁。
-- 目标宿主较老、没有某组件：用已有原语组合，或明确要求升级宿主；不要引入自绘副本。
+- 目标宿主较老、没有某组件：用已有原语组合，或明确要求升级宿主；确实要兼容旧宿主时，按官方路线 vendoring 原语源码（改前缀、只留 `--dsw-*`），不要引入随手自绘的副本。
 
 ## 版本来源
 

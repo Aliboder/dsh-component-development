@@ -23,7 +23,7 @@
 | 页面底 | `--dsw-alias-bg-base` |
 | 分层底 | `--dsw-alias-bg-layer-1` / `-2` / `-3` |
 | 平台模块底 | `--dsw-alias-bg-module-platform` |
-| 遮罩 | `--dsw-alias-bg-mask-1` / `-2` / `-3` |
+| 遮罩 | `--dsw-alias-bg-mask-1` / `-2` / `-3`；`--dsw-mask-blur: none`（主题不模糊背景，弹窗遮罩保持纯半透明） |
 | 普通描边/分割线 | `--dsw-alias-border-l1` ~ `-l4`（按层级） |
 | 选中描边 | `--dsw-alias-border-selected` |
 | 悬停底 | `--dsw-alias-interactive-bg-hover` |
@@ -36,27 +36,33 @@
 | 卡片 | `--dsw-alias-card-fill`、`--dsw-alias-settings-card-fill` / `-stroke` |
 | 提示/浮窗 | `--dsw-alias-tooltip-bg` / `-label`、`--dsw-alias-toast-bg` / `-label` |
 | 菜单 | `--dsw-menu-surface-fill`、`--dsw-specific-menu` |
-| 阴影 | `--dsw-elevation-panel` / `-prominent` / `-soft` |
-| 焦点环 | `--dsw-focus-ring-color`（0.2.3-alpha.2 安装产物未定义，必须写成 `var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary))`）、`--dsw-focus-ring-width` |
-| 发丝线 | `0.5px`，或 `var(--dsh-hairline-width, 0.5px)`（该变量在 0.2.3-alpha.2 未定义，实际总是走兜底） |
+| 阴影 | `--dsw-elevation-panel` / `-prominent` / `-soft`；`--dsw-elevation-stroke-color`（阴影自带的 0.5px 描边，可按表面或状态重绑/抑制） |
+| 焦点环 | `--dsw-focus-ring-color`（没有静态默认值，必须写成 `var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary))`；pointer 模式下主题会把它设为 `transparent`）、`--dsw-focus-ring-width`（`focus.css` 定义为 `2px`） |
+| 发丝线 | `0.5px`，或 `var(--dsh-hairline-width, 0.5px)`（ui-theme 运行时按 DPR 注入到 `documentElement`：`max(1, floor(0.5 * dpr)) / dpr`，并随分辨率变化更新） |
 | 圆角 | `--dsw-radius-xs/sm/md/lg/xl/panel` |
 
 完整列表见主题包 `design-platform.css` 与 `gradient-shadow-text.css`（elevation 在该文件）。
 
-## 六条样式规则
+## 七条样式规则
 
 1. **颜色只用别名。** 不在其中写颜色字面量；透明度 0 的 `rgba()` 是唯一例外。
 2. **发丝线统一 0.5px。** 中性描边、输入框、卡片、行分割线、菜单分割线都用它；`dashed` 和状态色边框保留 1px。
-3. **高表面用 elevation，不再叠边框。** 菜单、浮层、对话框、面板、悬浮按钮、输入框：`border: 0` + `box-shadow: var(--dsw-elevation-panel|prominent|soft)`；阴影已含 0.5px 描边。不要把 `--dsw-alias-border-*` 的 `border` 和 `elevation` 配在一起。
+3. **高表面用 elevation，不再叠边框。** 菜单、浮层、对话框、面板、悬浮按钮：`border: 0` + `box-shadow: var(--dsw-elevation-panel|prominent|soft)`；阴影已含 0.5px 描边。不要把 `--dsw-alias-border-*` 的 `border` 和 `elevation` 配在一起。**输入框是例外**：安装产物的 `Input` 用 `0.5px solid var(--dsw-alias-border-l4)` + `--dsw-alias-bg-layer-1` 底，没有阴影；`:focus-within` 只换描边色。
 4. **不写主题选择器。** 插件 CSS 不出现 `[data-ds-dark-theme]`、`@media (prefers-color-scheme: dark)`；明暗由别名解析。
-5. **hover 只在 hover 设备上生效。** `@media (hover: hover)` 包住 `:hover`；选中、按下、焦点样式放在外面。
+5. **hover 只在 hover 设备上生效。** `@media (hover: hover)` 包住 `:hover`；选中、按下、焦点样式放在外面。触控尺寸用 `(pointer: coarse)`（官方 `Input` 在该条件下把字号提到 16px）；JS 里的悬停预览读 `(any-hover: hover)`，并忽略 touch 进入事件。
 6. **字重 ≤500（正文与控件）。** 展示级标题可用 600（官方设置页的卡片名就是 15/600）；禁止 `bold` / 700+。强调用字号或颜色，不靠加粗。
+7. **字号与行高成对。** 同一个规则块里写了 `font-size`，就要有对应的 `line-height`；不要留下半套排版声明。
+
+## 选择器与资源路径
+
+- 最右侧的复合选择器用 class、id、属性或标签名作键；不要靠 `:not()`、`:empty()`、`:has()` 匹配。`:has()` 只写在被设置样式的元素上。
+- 插件样式表里的相对 `url()` 指向本包 `src/client/assets/`，构建会改写成包资源 URL；带 fragment 或 query 的相对引用会让构建失败。
 
 ## 尺寸与字体
 
 - 正文/控件文字：14/22；细节行 13/20；小号 12/18。不要为单个元素发明新字号。控件与设置行用固定档位（与官方设置页一致）；只有内容区跟随用户字号。
 - 设置卡片：`--dsw-radius-xl` + `0.5px solid var(--dsw-alias-settings-card-stroke)` + `background: var(--dsw-alias-settings-card-fill)`。
-- 输入框：高 32，内衬 `0 8px`，`--dsw-radius-md`，阴影用 `--dsw-elevation-soft`。
+- 输入框：高 32，内衬 `0 8px`，`--dsw-radius-md`，`border: 0.5px solid var(--dsw-alias-border-l4)` + `background: var(--dsw-alias-bg-layer-1)`；`:focus-within` 换描边色，不加阴影。`web-styling` 文本里把输入框归入 elevation 表面，与 0.2.3-alpha.2 的 `Input.module.css` 不一致，按已安装产物执行。
 - 代码/终端：等宽字体走主题的 `--ds-font-family-code`，字号用 `--dsh-code-font-size` / `--dsh-terminal-font-size`，不要写字体栈。
 - 主题插件在运行时注入三个字号变量：`--dsh-content-font-size`（内容区，10–22，默认 14）、`--dsh-code-font-size`（代码块，10–16，默认 11）、`--dsh-terminal-font-size`（终端，10–20，默认 13）。用户可在设置里改，插件不要缓存计算结果。
 
@@ -66,8 +72,9 @@
 
 ## 菜单与滚动条
 
-- 菜单一律用 `Menu` / `MenuSurface`；不要覆盖 `--dsw-menu-surface-fill` 或 `--dsw-menu-backdrop-filter`。
-- 滚动条用共享样式，不写 `::-webkit-scrollbar` 组件规则。
+- 菜单一律用 `Menu` / `MenuSurface`；不要覆盖 `--dsw-menu-surface-fill` 或 `--dsw-menu-backdrop-filter`（主题的菜单 spec 会拒绝）。
+- 滚动条用主题的共享皮肤（`scrollbar.css`，四个 `--dsw-alias-scrollbar-*` token）；容器只重绑 `--dsh-scrollbar-thumb{,-hover}`，不写 `::-webkit-scrollbar` 组件规则，也不在组件上写 `scrollbar-width` / `scrollbar-color`。
+- 浮层与弹窗要给 Desktop 顶栏让位：菜单、Modal 读 `--dsh-frame-top-clearance`；macOS 的局部内缩用 `html[data-platform='darwin']` 作用域，不要写死像素。
 
 ## 主题跟随（浅色 / 深色 / 系统）
 

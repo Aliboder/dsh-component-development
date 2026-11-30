@@ -72,6 +72,7 @@
 - 内容区（Markdown、消息、详情）跟随用户字号 `--dsh-content-font-size`（10–22，默认 14）；不要在那里写死 px。
 - 字重：正文与控件 400 / 500；展示级标题可用 600（官方 `AgentPresetSection` 的卡片名是 15/600）；禁止 `bold` / 700+。
 - 等宽文本用 `--ds-font-family-code`，字号用 `--dsh-code-font-size`，不要写字体栈。
+- 字号与行高成对声明；只有 `font-size` 没有 `line-height` 的规则块视为半套排版（检查器会提示）。
 
 ## 图标
 
