@@ -55,6 +55,20 @@ try {
     '.alert { color: var(--dsw-alias-state-error-primary); }',
   ].join('\n'))
 
+  writeFileSync(join(dir, 'bad4.css'), [
+    '.menu { --dsw-menu-surface-fill: var(--dsw-alias-bg-layer-2); }',
+    '.scroller { scrollbar-width: thin; }',
+    '.title { font-size: 18px; }',
+    '.panel:has(.active) { color: var(--dsw-alias-label-primary); }',
+  ].join('\n'))
+
+  writeFileSync(join(dir, 'good2.css'), [
+    '.menu { color: var(--dsw-alias-label-primary); }',
+    '.title { font-size: 18px; line-height: 26px; }',
+    '.panel .active { color: var(--dsw-alias-label-primary); }',
+    '@media (pointer: coarse) { .touch { font-size: 16px; } }',
+  ].join('\n'))
+
   writeFileSync(join(dir, 'bad.js'), [
     "const a = React.createElement('button', { onClick: go })",
     "const b = React.createElement('div', { onClick: go })",
@@ -83,6 +97,10 @@ try {
     'geometry/hover-media',
     'geometry/corner-shape',
     'style/important',
+    'menu/material-override',
+    'scrollbar/custom',
+    'type/line-height',
+    'selector/has',
   ]) assert.equal(rules.has(expected), true, 'missing rule: ' + expected)
 
   const fixedIssues = issues.filter(issue => issue.file.endsWith('fixed.css'))
@@ -90,6 +108,9 @@ try {
 
   const goodIssues = issues.filter(issue => issue.file.endsWith('good.css'))
   assert.deepEqual(goodIssues, [], 'compliant CSS must stay clean: ' + JSON.stringify(goodIssues))
+
+  const good2Issues = issues.filter(issue => issue.file.endsWith('good2.css'))
+  assert.deepEqual(good2Issues, [], 'compliant CSS must stay clean: ' + JSON.stringify(good2Issues))
 
   const ignored = run(['--root', dir, '--json', '--ignore', 'bad.js'])
   assert.equal(ignored.errors.some(issue => issue.file.endsWith('bad.js')), false, '--ignore must skip the file')

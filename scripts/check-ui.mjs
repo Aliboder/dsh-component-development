@@ -5,8 +5,9 @@
  * Scans a plugin's client source for UI rules that make it drift from the
  * DSH shell: self-drawn controls, colour literals, theme branches, wrong
  * hairlines, custom scrollbars, off-scale radii, over-weight type, elevation
- * stacked on alias borders, hover outside hover-capable media, and pill radii
- * without `corner-shape: round`.
+ * stacked on alias borders, hover outside hover-capable media, pill radii
+ * without `corner-shape: round`, menu material overrides, component scrollbar
+ * styling, half typography declarations, and `:has()` used as a matcher.
  *
  * Usage:
  *   node scripts/check-ui.mjs [--root <dir>] [--json] [--strict] [--help]
@@ -26,10 +27,11 @@ dsh-official-ui check-ui
   --strict        有 warning 也返回非 0
   --help          显示帮助
 
-单行规则：颜色字面量、主题选择器、1px 中性边框、圆角字面量、字重过大、
-字体栈、outline: none、自定义滚动条、自绘控件。
+单行规则：颜色字面量、主题选择器、菜单材质覆盖、1px 中性边框、圆角字面量、
+字重过大、字体栈、outline: none、自定义滚动条、自绘控件。
 规则块规则：elevation 与 alias 边框叠加、:hover 未包 @media (hover: hover)、
-50%/999px 圆角未配 corner-shape: round、!important。
+50%/999px 圆角未配 corner-shape: round、!important、滚动条属性、
+font-size 缺 line-height、:has() 用作匹配。
 
 忽略：node_modules、.git、dist、build、out、coverage、*.min.*、*.map。
 行内写 /* dsh-ui-allow */ 可跳过该行。
@@ -228,6 +230,19 @@ function checkCssBlocks(blocks, add) {
     if (radius && !corner) {
       add(radius.line, 'geometry/corner-shape', 'warn', '胶囊/正圆圆角要配 corner-shape: round，否则超椭圆曲线会让形状发扁')
     }
+    const fontSize = block.decls.find((decl) => decl.prop === 'font-size')
+    const lineHeight = block.decls.some((decl) => decl.prop === 'line-height')
+    const coarsePointer = block.atRules.some((rule) => /pointer\s*:\s*coarse/.test(rule))
+    if (fontSize && !lineHeight && !coarsePointer && block.selector.trim() !== ':root') {
+      add(fontSize.line, 'type/line-height', 'warn', 'font-size 要配 line-height；半套排版声明会随字号设置漂移')
+    }
+    const scrollbar = block.decls.find((decl) => decl.prop === 'scrollbar-color' || decl.prop === 'scrollbar-width')
+    if (scrollbar && block.selector.trim() !== ':root') {
+      add(scrollbar.line, 'scrollbar/custom', 'warn', '滚动条走主题共享皮肤；不要在组件上写 scrollbar-color / scrollbar-width')
+    }
+    if (/:has\(/.test(block.selector)) {
+      add(block.line, 'selector/has', 'warn', '`:has()` 只写在被设置样式的元素上，不要用它筛选祖先或兄弟')
+    }
     for (const decl of block.decls) {
       if (/!important/.test(decl.value)) {
         add(decl.line, 'style/important', 'warn', '不要用 !important；提高选择器精度或改用原语 prop')
@@ -261,6 +276,10 @@ function scanCssFile(file, text, contentFixed, root) {
     if (/data-ds-dark-theme|prefers-color-scheme/.test(line)) {
       add(lineNo, 'theme/selector', 'error', '插件 CSS 不写主题选择器；改用 --dsw-alias-* token')
       return
+    }
+
+    if (/(?:^|[;{\s])--dsw-menu-(?:surface-fill|backdrop-filter)\s*:/.test(line)) {
+      add(lineNo, 'menu/material-override', 'error', '不要覆盖菜单材质 token；改用 Menu / MenuSurface')
     }
 
     if (!fixed) {
