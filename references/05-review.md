@@ -18,7 +18,8 @@
 - [ ] 圆角来自 `--dsw-radius-*`；发丝线 0.5px；圆形/胶囊配 `corner-shape: round`。
 - [ ] 高表面 `border: 0` + `--dsw-elevation-*`，没有叠加 alias 边框。
 - [ ] 无 `[data-ds-dark-theme]`、无 `@media (prefers-color-scheme)`。
-- [ ] `:hover` 在 `@media (hover: hover)` 内；字重 ≤500。
+- [ ] `:hover` 在 `@media (hover: hover)` 内；字重 ≤500（展示级标题可 600，无 `bold` / 700+）。
+- [ ] 高表面没有 elevation 与 alias 边框叠加；胶囊/正圆配了 `corner-shape: round`；没有 `!important`。
 - [ ] 无 `::-webkit-scrollbar`；菜单材质未被覆盖。
 
 ### 组装

@@ -1,6 +1,10 @@
 # DSH 组件样式对齐 skill
 
+[![verify](https://github.com/Aliboder/dsh-component-development/actions/workflows/ci.yml/badge.svg)](https://github.com/Aliboder/dsh-component-development/actions/workflows/ci.yml)
+
 仓库：https://github.com/Aliboder/dsh-component-development
+
+当前版本 **2.0.0**，核对 DSH 0.2.3-alpha.2。`v1.2.0` 及更早是旧的「组件开发规范」文件夹形态，已被 2.0.0 取代；变更见 [CHANGELOG.md](CHANGELOG.md)。
 
 让 DSH Client 插件的界面和 DeepSeek Harness 官方界面看起来是同一套东西：控件直接用宿主原语，颜色/圆角/阴影只用官方 token，几何按官方规范，交付前有可执行的检查。
 
@@ -24,7 +28,13 @@
 
 ## 安装
 
-把整个仓库目录放到 DSH 会扫描的 skill 根目录之一：
+```bash
+node scripts/install.mjs --user       # ~/.dsh/skills/dsh-official-ui
+node scripts/install.mjs --project    # <当前目录>/.dsh/skills/dsh-official-ui，优先级最高
+node scripts/install.mjs --check      # 校验已装副本是否落后（CI 可用）
+```
+
+目标目录也可以是 DSH 其他扫描位置：
 
 ```text
 <项目>/.dsh/skills/dsh-official-ui/       项目级，优先级最高
@@ -32,18 +42,7 @@
 ~/.dsh/skills/dsh-official-ui/            用户级
 ```
 
-Windows 示例：
-
-```powershell
-Copy-Item -Recurse .\* "$env:USERPROFILE\.dsh\skills\dsh-official-ui"
-```
-
-macOS / Linux：
-
-```bash
-mkdir -p ~/.dsh/skills/dsh-official-ui
-cp -R . ~/.dsh/skills/dsh-official-ui/
-```
+`--dest <dir>` 指定任意目录，`--dry-run` 只看计划，`--link` 用 junction/符号链接指向本仓库（开发时改完即生效），`--clean` 先清空再复制。手工复制也可以，但改动后容易漂移，建议用 `--check` 收尾。
 
 DSH 会在下一次模型步骤自动发现，无需重启。
 
@@ -69,6 +68,10 @@ DSH 会在下一次模型步骤自动发现，无需重启。
 | `templates/gallery.js` | 可挂载的测试页 |
 | `templates/settings-section.js` | 设置卡片/行的标准组合 |
 | `scripts/check-ui.mjs` | 扫描插件源码的静态检查 |
+| `scripts/install.mjs` | 安装/同步到 DSH skill 目录 |
+| `.dsh-ui-check.json` | 本仓库的检查器配置（忽略测试与脚本夹具） |
+| `.github/workflows/ci.yml` | CI：检查器测试 + 仓库自检 |
+| `CHANGELOG.md` | 版本记录 |
 
 ## 检查范围
 
@@ -85,21 +88,26 @@ node scripts/check-ui.mjs --ignore "styles/theme.js"
 { "ignore": ["styles/theme.js"], "contentFixed": ["styles/art/**"] }
 ```
 
+`--ignore` 的相对路径两种都认：工作目录或 `--root`。仓库自带配置已忽略 `test/**` 与 `scripts/**`，所以本仓库直接跑检查器是干净的。
+
 ## 自检
 
 改这个 skill 本身时跑：
 
 ```bash
-node test/check-ui.test.mjs
-node scripts/check-ui.mjs --root templates
+npm test            # 检查器断言（含仓库自检必须 0 error）
+npm run check       # 默认扫描本仓库，应 0 error
+npm run verify      # 两者一起
 ```
+
+Node ≥ 18。CI 在 Ubuntu/Windows × Node 20/24 上跑同一组命令。
 
 ## 版本基线
 
 ```text
-skill        0.1.0
+skill        2.0.0
 核对 DSH     0.2.3-alpha.2（Windows Desktop）
-核对日期     2026-11-24
+核对日期     2026-11-30
 ```
 
 原语列表与 props 按该版本核对；token 以已安装主题包 `src/styles/*.css` 为准。DSH 升级后先读 `references/06-upgrade.md`。

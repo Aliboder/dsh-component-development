@@ -11,6 +11,7 @@ const h = React.createElement
 ```
 
 - 该包在 `packages/client/web/src/platform.ts` 的 `PLATFORM_MODULES` 里，是**隐式 external**：插件不需要在 `dsh.client.external` 里声明，也不要把 `react` 或原语包打进自己的 bundle。
+- 桌面安装产物的 `node_modules` 里**没有**这个包（它是 `dsh-web-frontend` 的 devDependency，随外壳打包）。核对导出请在插件运行时 `Object.keys(require('@deepseek-ai/dsh-client-ui-primitives'))`，或读源码仓对应 tag。
 - 只在浏览器侧 bundle（`exports["./client"]`）里引用；Host 侧（Node）不要 require。
 - 与插件是否安装主题包、slot 包无关；原语只依赖 React 和 `--dsw-*` token。
 - 如果构建工具需要标记 external，把它和 `react` 一样处理。

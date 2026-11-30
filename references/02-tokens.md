@@ -37,8 +37,8 @@
 | 提示/浮窗 | `--dsw-alias-tooltip-bg` / `-label`、`--dsw-alias-toast-bg` / `-label` |
 | 菜单 | `--dsw-menu-surface-fill`、`--dsw-specific-menu` |
 | 阴影 | `--dsw-elevation-panel` / `-prominent` / `-soft` |
-| 焦点环 | `--dsw-focus-ring-color`（兜底 `--dsw-alias-state-business-primary`）、`--dsw-focus-ring-width` |
-| 发丝线 | `0.5px`，或 `var(--dsh-hairline-width, 0.5px)` |
+| 焦点环 | `--dsw-focus-ring-color`（0.2.3-alpha.2 安装产物未定义，必须写成 `var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary))`）、`--dsw-focus-ring-width` |
+| 发丝线 | `0.5px`，或 `var(--dsh-hairline-width, 0.5px)`（该变量在 0.2.3-alpha.2 未定义，实际总是走兜底） |
 | 圆角 | `--dsw-radius-xs/sm/md/lg/xl/panel` |
 
 完整列表见主题包 `design-platform.css` 与 `gradient-shadow-text.css`（elevation 在该文件）。
@@ -50,14 +50,15 @@
 3. **高表面用 elevation，不再叠边框。** 菜单、浮层、对话框、面板、悬浮按钮、输入框：`border: 0` + `box-shadow: var(--dsw-elevation-panel|prominent|soft)`；阴影已含 0.5px 描边。不要把 `--dsw-alias-border-*` 的 `border` 和 `elevation` 配在一起。
 4. **不写主题选择器。** 插件 CSS 不出现 `[data-ds-dark-theme]`、`@media (prefers-color-scheme: dark)`；明暗由别名解析。
 5. **hover 只在 hover 设备上生效。** `@media (hover: hover)` 包住 `:hover`；选中、按下、焦点样式放在外面。
-6. **字重 ≤500。** 强调用字号或颜色，不用 600/700；字号与行高成对，优先继承界面字号（`--dsh-content-font-size`）。
+6. **字重 ≤500（正文与控件）。** 展示级标题可用 600（官方设置页的卡片名就是 15/600）；禁止 `bold` / 700+。强调用字号或颜色，不靠加粗。
 
 ## 尺寸与字体
 
-- 正文/控件文字：14/22；细节行 13/20；小号 12/18。不要为单个元素发明新字号。
+- 正文/控件文字：14/22；细节行 13/20；小号 12/18。不要为单个元素发明新字号。控件与设置行用固定档位（与官方设置页一致）；只有内容区跟随用户字号。
 - 设置卡片：`--dsw-radius-xl` + `0.5px solid var(--dsw-alias-settings-card-stroke)` + `background: var(--dsw-alias-settings-card-fill)`。
 - 输入框：高 32，内衬 `0 8px`，`--dsw-radius-md`，阴影用 `--dsw-elevation-soft`。
-- 代码/终端：等宽字体走主题的 `--ds-font-family-code`，不要写字体栈。
+- 代码/终端：等宽字体走主题的 `--ds-font-family-code`，字号用 `--dsh-code-font-size` / `--dsh-terminal-font-size`，不要写字体栈。
+- 主题插件在运行时注入三个字号变量：`--dsh-content-font-size`（内容区，10–22，默认 14）、`--dsh-code-font-size`（代码块，10–16，默认 11）、`--dsh-terminal-font-size`（终端，10–20，默认 13）。用户可在设置里改，插件不要缓存计算结果。
 
 ## 可点击文本（链接）
 

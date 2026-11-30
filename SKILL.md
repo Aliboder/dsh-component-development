@@ -108,6 +108,8 @@ h(ui.Button, { variant: 'primary', onClick: save }, '保存')
 | 菜单定位错 | `Menu` 的 `anchor` 传元素（不是 ref），`onSelect` 收 id |
 | 抄了类名升级后失效 | 静态库类名是构建哈希，只能抄值/token |
 | 深色下白底白字 | 用了写死颜色或主题分支；改用 alias token |
+| 胶囊圆角发扁 | `border-radius: 999px` 没配 `corner-shape: round` |
+| 触摸设备 hover 粘住 | `:hover` 没包 `@media (hover: hover)` |
 | 切换主题不生效 | JS 里用 `matchMedia` 算了一次颜色；让 token 解析 |
 | 自己写 Markdown / 代码高亮 / ANSI / diff | 用 `MarkdownText` / `CodeBlock` / `TerminalBlock` / `DiffBlock` |
 | 自己拼设置行与保存流程 | 用 `SettingsForm` 一族 |
@@ -116,10 +118,10 @@ h(ui.Button, { variant: 'primary', onClick: save }, '保存')
 ## 验收门禁
 
 ```text
-[ ] node scripts/check-ui.mjs 0 error（可用 --root 限定本次改动）
+[ ] node scripts/check-ui.mjs 0 error（或 npm run verify）
 [ ] 每个新控件在 gallery 有用例
 [ ] 浅色 + 深色 + system + 键盘焦点 + 禁用/加载/错误
-[ ] 无 hex / rgb / white / black；无 1px 中性边框
+[ ] 无 hex / rgb / white / black；无 1px 中性边框；字重 ≤500（展示级标题可 600）
 [ ] 无 [data-ds-dark-theme]、无 ::-webkit-scrollbar
 [ ] 文案走本地化，不写死中文
 [ ] 内容渲染、设置表单、专用图标没有自绘

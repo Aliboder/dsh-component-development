@@ -15,7 +15,7 @@
 
 ## 版本说明
 
-- 本 skill 核对基线：DSH **0.2.3-alpha.2**。
+- 本 skill 版本 **2.0.0**，核对基线 DSH **0.2.3-alpha.2**。
 - `master` 文档会随版本变化；离线或版本不一致时，以已安装产物为准：
   - 主题 token：`<DSH>/resources/app.asar/dsh/node_modules/@deepseek-ai/dsh-client-ui-theme/src/styles/*.css`
   - 原语：`<DSH>/resources/app.asar/dsh/node_modules/@deepseek-ai/dsh-client-ui-primitives`（若安装产物包含）或 npm 对应版本。
