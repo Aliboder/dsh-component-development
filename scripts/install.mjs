@@ -136,16 +136,15 @@ function install(target, opts) {
     return 0
   }
   if (opts.clean && existsSync(target)) rmSync(target, { recursive: true, force: true })
-  mkdirSync(dirname(target), { recursive: true })
-  cpSync(repoRoot, target, {
-    recursive: true,
-    force: true,
-    filter: (source) => {
-      const rel = relative(repoRoot, source)
-      if (!rel) return true
-      return !SKIP_TOP.has(rel.split(sep)[0])
-    },
-  })
+  mkdirSync(target, { recursive: true })
+  // Copy top-level entries one by one: `--project` installs into <repo>/.dsh,
+  // and fs.cpSync refuses to copy a directory into its own subdirectory.
+  for (const entry of readdirSync(repoRoot, { withFileTypes: true })) {
+    if (SKIP_TOP.has(entry.name)) continue
+    const from = join(repoRoot, entry.name)
+    if (target === from || target.startsWith(from + sep)) continue
+    cpSync(from, join(target, entry.name), { recursive: true, force: true })
+  }
   process.stdout.write(plan.join('\n') + '\n完成。DSH 会在下一次模型步骤自动发现，无需重启。\n')
   return 0
 }
