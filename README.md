@@ -4,7 +4,7 @@
 
 仓库：https://github.com/Aliboder/dsh-component-development
 
-当前版本 **2.1.0**，核对 DSH 0.2.3-alpha.2。`v1.2.0` 及更早是旧的「组件开发规范」文件夹形态，已被 2.0.0 取代；变更见 [CHANGELOG.md](CHANGELOG.md)。
+当前版本 **2.1.1**，核对 DSH 0.2.3-alpha.2。`v1.2.0` 及更早是旧的「组件开发规范」文件夹形态，已被 2.0.0 取代；变更见 [CHANGELOG.md](CHANGELOG.md)。
 
 让 DSH Client 插件的界面和 DeepSeek Harness 官方界面看起来是同一套东西：控件直接用宿主原语，颜色/圆角/阴影只用官方 token，几何按官方规范，交付前有可执行的检查。
 
@@ -107,7 +107,7 @@ Node ≥ 18。CI 在 Ubuntu/Windows × Node 22/24 上跑同一组命令。
 ## 版本基线
 
 ```text
-skill        2.1.0
+skill        2.1.1
 核对 DSH     0.2.3-alpha.2（Windows Desktop）
 核对日期     2026-11-30
 ```

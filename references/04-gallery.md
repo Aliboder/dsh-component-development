@@ -16,7 +16,7 @@ gallery 是一个**开发专用**页面：把本次用到的控件按状态摆�
 
 提交前二选一：移除入口，或默认隐藏并由开发标记开启。不要让它出现在用户默认视图里。
 
-`templates/gallery.js` 是可直接挂载的最小骨架，复制后改 CSS 前缀即可。更完整的参考是 `dsh-ui-gallery` 插件（独立项目，不在本仓库内）。
+`templates/gallery.js` 是可直接挂载的最小骨架，复制后改 CSS 前缀即可，已包含上面的新 API 与内容渲染器用例。更完整的参考是 `dsh-ui-gallery` 插件（独立项目，不在本仓库内）。
 
 ## 用例契约
 
@@ -50,11 +50,12 @@ gallery 是一个**开发专用**页面：把本次用到的控件按状态摆�
 | Pill | 普通/选中 |
 | Tag | 8 个 tone |
 | StateDot | done/warning/ongoing/error/idle |
-| Tooltip | 键盘聚焦也显示；portal 不被裁剪 |
-| Modal | 普通/warning/headless；Esc、焦点归还 |
-| Menu | 数据行/分隔线/禁用行/子菜单/长列表 |
+| Tooltip | 键盘聚焦也显示；`side` / `align` 四个方向；`shortcutKeys` 键帽；portal 不被裁剪 |
+| Modal | 普通/warning/headless；`backdropBlur={false}`；Esc、焦点归还 |
+| Menu | 数据行/分隔线/禁用行/子菜单/长列表；`anchorRef` 外部触发；`search`；`selectedId` |
 | Toast | 成功/普通；`onDone` 后卸载 |
-| 内容渲染 | `MarkdownText` / `CodeBlock` / `JsonTree` 等，按需加一例 |
+| 内容渲染 | `MarkdownText` / `CodeBlock` / `JsonTree`；`TerminalBlock` / `DiffBlock` / `ReadBlock` / `SearchBlock` / `WebBlock` / `DetailDocument` 各一例 |
+| 行内编辑 | `InlineEditor`：Enter 保存、Shift+Enter 换行、Esc 取消、6 行后滚动 |
 | 设置表单 | `SettingsForm` 或字段控件，按需加一例 |
 | 专用图标 / 键帽 | `FileTypeIcon` / `LinkIcon*` / `ShortcutKeys` |
 

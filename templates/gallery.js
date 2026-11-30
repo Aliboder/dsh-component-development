@@ -16,6 +16,7 @@ const ui = require('@deepseek-ai/dsh-client-ui-primitives')
 
 const h = React.createElement
 const useState = React.useState
+const useRef = React.useRef
 
 function Case({ title, code, children }) {
   return h('section', { className: 'ui-gallery-case' },
@@ -29,6 +30,34 @@ function IconButton({ label, icon, onClick }) {
     h(ui.Button, { variant: 'ghost', 'aria-label': label, icon, onClick }))
 }
 
+const CODE_TOOLBAR_LABELS = { codeLabel: '代码', wrapLabel: '换行', unwrapLabel: '不换行' }
+const MARKDOWN_LABELS = { code: { copyLabel: '复制', copiedLabel: '已复制' }, footnotes: '脚注' }
+const DIFF_LABELS = {
+  ...CODE_TOOLBAR_LABELS,
+  copy: '复制', copied: '已复制', collapseAria: '收起', collapse: '收起',
+  expandAria: hidden => `展开其余 ${hidden} 行`, expand: hidden => `展开 ${hidden} 行`,
+}
+const READ_LABELS = {
+  ...CODE_TOOLBAR_LABELS,
+  window: (shown, total) => `显示 ${shown} / ${total} 行`,
+  copy: '复制', copied: '已复制', collapseAria: '收起', collapse: '收起',
+  expandAria: hidden => `展开其余 ${hidden} 行`, expand: hidden => `展开 ${hidden} 行`,
+}
+const SEARCH_LABELS = {
+  pathsSummary: (shown, total, truncated) => `路径 ${shown} / ${total}${truncated ? '（已截断）' : ''}`,
+  matchesSummary: (shown, total, files, truncated) => `匹配 ${shown} / ${total} · ${files} 个文件${truncated ? '（已截断）' : ''}`,
+  copy: '复制', copied: '已复制', noResults: '没有匹配', collapseAria: '收起', collapse: '收起',
+  expandAria: hidden => `展开其余 ${hidden} 行`, expand: hidden => `展开 ${hidden} 行`,
+}
+const WEB_LABELS = { noResults: '没有结果', sourcesTruncated: '来源已截断', http: 'HTTP', contentTruncated: '内容已截断', markdown: MARKDOWN_LABELS }
+const DETAIL_LABELS = { title: '详情文档', loading: '加载中', retry: '重试', markdown: MARKDOWN_LABELS }
+const TERMINAL_LABELS = {
+  commandLine: line => `命令 ${line}`, signal: signal => `信号 ${signal}`, exitCode: code => `退出码 ${code}`,
+  noExitCode: '无退出码', running: '运行中', failed: '失败', done: '完成',
+  copy: '复制', copied: '已复制', noOutput: '无输出', collapseAria: '收起', collapse: '收起',
+  expandAria: hidden => `展开其余 ${hidden} 行`, expand: hidden => `展开 ${hidden} 行`,
+}
+
 function GalleryPage() {
   const [on, setOn] = useState(false)
   const [agree, setAgree] = useState(true)
@@ -38,6 +67,12 @@ function GalleryPage() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [modalOpen, setModalOpen] = useState(false)
   const [toast, setToast] = useState(null)
+  const [menuSearch, setMenuSearch] = useState('')
+  const [extMenuOpen, setExtMenuOpen] = useState(false)
+  const extMenuAnchor = useRef(null)
+  const [blurOpen, setBlurOpen] = useState(false)
+  const [editorOpen, setEditorOpen] = useState(false)
+  const [editorText, setEditorText] = useState('草稿')
 
   return h('div', { className: 'ui-gallery' },
     h('header', { className: 'ui-gallery-header' },
@@ -58,6 +93,17 @@ function GalleryPage() {
         icon: h(ui.IconRefreshOutlineRegular, { size: 16 }),
         onClick: () => setToast('已刷新'),
       })),
+
+    h(Case, {
+      title: 'Tooltip 方位 / 键帽',
+      code: "h(ui.Tooltip, { label, side, align, shortcutKeys })",
+    },
+      h(ui.Tooltip, { label: '在上方', side: 'top', portal: true },
+        h(ui.Button, { variant: 'outline' }, 'top')),
+      h(ui.Tooltip, { label: '在下方右对齐', side: 'bottom', align: 'end', portal: true },
+        h(ui.Button, { variant: 'outline' }, 'bottom/end')),
+      h(ui.Tooltip, { label: '刷新', shortcutKeys: ['Ctrl', 'R'], portal: true },
+        h(ui.Button, { variant: 'ghost', 'aria-label': '刷新', icon: h(ui.IconRefreshOutlineRegular, { size: 16 }) }))),
 
     h(Case, {
       title: 'Switch / Checkbox',
@@ -155,6 +201,15 @@ function GalleryPage() {
     },
       h(ui.Menu, {
         open: menuOpen,
+        portal: true,
+        selectedId: 'rename',
+        search: {
+          label: '搜索命令',
+          clearLabel: '清除搜索',
+          value: menuSearch,
+          onChange: setMenuSearch,
+          emptyMessage: '没有匹配的命令',
+        },
         anchor: h(ui.Button, { variant: 'outline', onClick: () => setMenuOpen(true) }, '打开菜单'),
         items: [
           { id: 'rename', label: '重命名', shortcut: { keys: ['F2'] } },
@@ -165,7 +220,57 @@ function GalleryPage() {
         onClose: () => setMenuOpen(false),
       }),
       h(ui.Button, { variant: 'outline', onClick: () => setModalOpen(true) }, '打开弹窗'),
+      h(ui.Button, { variant: 'outline', onClick: () => setBlurOpen(true) }, '无模糊弹窗'),
       h(ui.Button, { variant: 'outline', onClick: () => setToast('已保存') }, '显示提示')),
+
+    h(Case, {
+      title: 'Menu anchorRef（外部触发）',
+      code: "h(ui.Menu, { open, anchor: null, anchorRef, portal: true, items })",
+    },
+      h(ui.Button, { ref: extMenuAnchor, variant: 'outline', onClick: () => setExtMenuOpen(true) }, '外部触发按钮'),
+      h(ui.Menu, {
+        open: extMenuOpen,
+        portal: true,
+        anchor: null,
+        anchorRef: extMenuAnchor,
+        items: [
+          { id: 'copy', label: '复制' },
+          { id: 'paste', label: '粘贴' },
+        ],
+        onSelect: id => { setExtMenuOpen(false); setToast('已选择：' + id) },
+        onClose: () => setExtMenuOpen(false),
+      })),
+
+    h(Case, {
+      title: 'InlineEditor',
+      code: "h(ui.InlineEditor, { value, label, onChange, onSave, onCancel })",
+    },
+      editorOpen
+        ? h(ui.InlineEditor, {
+            value: editorText,
+            label: '草稿',
+            onChange: setEditorText,
+            onSave: () => { setEditorOpen(false); setToast('已保存') },
+            onCancel: () => setEditorOpen(false),
+          })
+        : h(ui.Button, { variant: 'outline', onClick: () => setEditorOpen(true) }, '打开草稿编辑器')),
+
+    h(Case, {
+      title: '内容渲染器：终端 / Diff / 读取 / 搜索 / 网页 / 详情',
+      code: "h(ui.TerminalBlock, { command, output, labels })",
+    },
+      h('div', { className: 'ui-gallery-block' },
+        h(ui.TerminalBlock, { command: 'npm test', output: 'PASS check-ui', exitCode: 0, labels: TERMINAL_LABELS })),
+      h('div', { className: 'ui-gallery-block' },
+        h(ui.DiffBlock, { diffs: [{ path: 'src/client/ui/gallery.js', oldText: 'const a = 1\\n', newText: 'const a = 2\\n' }], labels: DIFF_LABELS })),
+      h('div', { className: 'ui-gallery-block' },
+        h(ui.ReadBlock, { label: 'src/client/ui/gallery.js', lang: 'js', totalLines: 8, lines: [{ number: 1, text: 'const a = 1' }, { number: 2, text: 'const b = 2' }], labels: READ_LABELS })),
+      h('div', { className: 'ui-gallery-block' },
+        h(ui.SearchBlock, { kind: 'matches', total: 1, truncated: false, files: [{ path: 'src/a.js', matches: [{ lineNumber: 3, line: 'const a = 3' }] }], labels: SEARCH_LABELS })),
+      h('div', { className: 'ui-gallery-block' },
+        h(ui.WebBlock, { kind: 'search', truncated: false, sources: [{ url: 'https://github.com/deepseek-ai/deepseek-harness' }], labels: WEB_LABELS })),
+      h('div', { className: 'ui-gallery-block' },
+        h(ui.DetailDocument, { state: { status: 'found', markdown: '## 详情\\n\\n长文本区块。' }, labels: DETAIL_LABELS, onRetry: () => {} }))),
 
     modalOpen && h(ui.Modal, {
       open: true,
@@ -178,6 +283,14 @@ function GalleryPage() {
         h(ui.Button, { key: 'ok', variant: 'primary', onClick: () => setModalOpen(false) }, '确定'),
       ],
     }, h('p', null, '正文内容。')),
+
+    blurOpen && h(ui.Modal, {
+      open: true,
+      onClose: () => setBlurOpen(false),
+      title: '无模糊弹窗',
+      closeLabel: '关闭',
+      backdropBlur: false,
+    }, h('p', null, 'backdropBlur={false}：调用方已模糊源页面时不再叠一层。')),
 
     toast && h(ui.Toast, { text: toast, tone: 'success', onDone: () => setToast(null) }))
 }

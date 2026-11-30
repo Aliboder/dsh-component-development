@@ -48,6 +48,11 @@
   gap: 12px;
 }
 
+.ui-gallery-block {
+  width: 100%;
+  max-width: 720px;
+}
+
 .ui-gallery-inline {
   display: inline-flex;
   align-items: center;

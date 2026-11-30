@@ -1,5 +1,12 @@
 # 更新记录
 
+## 2.1.1 — 2026-11-30
+
+更新组件测试页：模板与本机参考插件同步补充新 API 与缺失的内容渲染器。
+
+- `templates/gallery.js` 增加 `Tooltip` 方位/键帽、`Menu` 的 `search` / `selectedId` / `anchorRef`、`Modal` 的 `backdropBlur`、`InlineEditor`，以及 `TerminalBlock` / `DiffBlock` / `ReadBlock` / `SearchBlock` / `WebBlock` / `DetailDocument` 用例。
+- `templates/gallery.css` 增加内容渲染器的宽度容器。
+- `references/04-gallery.md` 覆盖矩阵同步新用例。
 ## 2.1.0 — 2026-11-30
 
 对照 0.2.3-alpha.2 官方文档与源码复核后的修正与补全。
