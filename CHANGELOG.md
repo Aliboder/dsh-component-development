@@ -21,7 +21,7 @@
 
 ### 工程
 
-- 新增 `package.json`（`test` / `check` / `verify` / 安装入口）与 GitHub Actions（Node 20/24 × Ubuntu/Windows）。
+- 新增 `package.json`（`test` / `check` / `verify` / 安装入口）与 GitHub Actions（Node 22/24 × Ubuntu/Windows）。
 - 新增 `scripts/install.mjs`：`--user` / `--project` / `--dest` / `--check` / `--dry-run` / `--link`。
 
 ### 文档

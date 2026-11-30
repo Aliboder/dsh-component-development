@@ -100,7 +100,7 @@ npm run check       # 默认扫描本仓库，应 0 error
 npm run verify      # 两者一起
 ```
 
-Node ≥ 18。CI 在 Ubuntu/Windows × Node 20/24 上跑同一组命令。
+Node ≥ 18。CI 在 Ubuntu/Windows × Node 22/24 上跑同一组命令。
 
 ## 版本基线
 
