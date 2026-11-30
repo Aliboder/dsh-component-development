@@ -1,5 +1,29 @@
 # 更新记录
 
+## 2.1.0 — 2026-11-30
+
+对照 0.2.3-alpha.2 官方文档与源码复核后的修正与补全。
+
+### 修正
+
+- 输入框材质：安装产物的 `Input` 是 0.5px 描边 + layer-1 底、没有阴影；删除“用 `--dsw-elevation-soft`”的错误说法。
+- `--dsh-hairline-width` 由 ui-theme 按 DPR 运行时注入到 `documentElement`，不是未定义。
+- `--dsw-focus-ring-width` 在 `focus.css` 定义为 2px；只有 `--dsw-focus-ring-color` 需要兜底。
+- 补充 `--dsw-mask-blur`、`--dsw-elevation-stroke-color`。
+
+### 新增
+
+- 选择器带键规则、`:has()` 用法限制、相对 `url()` 资源改写、共享滚动条皮肤、`(pointer: coarse)` / `(any-hover: hover)`、字号与行高配对、Desktop 顶栏让位。
+- 原语 API：`Menu.anchorRef` / `submenu` / `search` / `selectedIds`、`Tooltip.side/align`、`Modal.backdropBlur`、`Button` outline 的发丝线说明、`Input` 触控字号。
+- `06-upgrade.md` 增加“平台模块基座”复核节：0.2.3-alpha.2 起四个 Client 包进入 `PLATFORM_MODULES`，并记录官方 `practices.md` 旧表述与平台决策的冲突。
+- `00-official-docs.md` 链接固定到 `dsh-v0.2.3-alpha.2` 标签。
+- `SKILL.md` 增加 `whenToUse` 元数据与模块表退路说明。
+
+### 检查器
+
+- 新增规则：菜单材质覆盖、组件滚动条属性、`font-size` 未配 `line-height`、`:has()` 用作匹配。
+- 测试补充对应正反例；仓库自检保持 0 error / 0 warning。
+- 模板补上缺失的 `line-height`。
 ## 2.0.0 — 2026-11-30
 
 重写：从「组件开发规范文件夹」收敛为按需加载的 skill + 可执行检查。

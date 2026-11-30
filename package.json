@@ -1,6 +1,6 @@
 {
   "name": "dsh-official-ui-skill",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "description": "DSH Client 插件界面与官方组件/设计 token 对齐的 skill：宿主原语、几何、gallery 与自检",
   "license": "MIT",
